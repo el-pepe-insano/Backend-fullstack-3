@@ -43,6 +43,9 @@ services:
       - "8081:8081"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_usuarios
+      SEED_ADMIN_DIEGO_PASSWORD: ${SEED_ADMIN_DIEGO_PASSWORD:-}
+      SEED_ADMIN_DANTE_PASSWORD: ${SEED_ADMIN_DANTE_PASSWORD:-}
+      SEED_CLIENTE_PASSWORD: ${SEED_CLIENTE_PASSWORD:-}
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
       AWS_REGION: us-east-1
