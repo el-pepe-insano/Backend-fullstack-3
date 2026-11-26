@@ -11,6 +11,7 @@ import java.util.List;
 
 @Repository
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+    @Query(value = "SELECT * FROM pedidos WHERE usuario_id = ?1 ORDER BY fecha_creacion DESC LIMIT 50", nativeQuery = true)
     List<Pedido> findByUsuarioId(String usuarioId);
 
     @Query("SELECT p FROM Pedido p WHERE (:desde IS NULL OR p.fechaCreacion >= :desde) AND (:hasta IS NULL OR p.fechaCreacion <= :hasta) AND (:estado IS NULL OR p.estado = :estado) ORDER BY p.fechaCreacion DESC")

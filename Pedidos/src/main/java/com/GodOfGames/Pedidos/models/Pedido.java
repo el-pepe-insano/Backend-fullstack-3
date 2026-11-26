@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "pedidos")
+@Table(name = "pedidos", indexes = @jakarta.persistence.Index(name = "idx_pedidos_usuario", columnList = "usuario_id"))
 @Getter
 @Setter
 @NoArgsConstructor
