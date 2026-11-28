@@ -1,24 +1,24 @@
 package com.GodOfGames.Inventario.messaging;
 
-import com.GodOfGames.Inventario.config.SqsConfig;
+import com.GodOfGames.Inventario.config.KafkaConfig;
 import com.GodOfGames.Inventario.services.ProductoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import io.awspring.cloud.sqs.annotation.SqsListener;
-import io.awspring.cloud.sqs.operations.SqsOperations;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "sqs.listeners.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "kafka.listeners.enabled", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 @Slf4j
 public class InventarioEventListener {
 
     private final ProductoService productoService;
-    private final SqsOperations sqsOperations;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
-    @SqsListener(SqsConfig.QUEUE_PEDIDO_CREADO)
+    @KafkaListener(topics = KafkaConfig.TOPIC_PEDIDO_CREADO)
     public void handlePedidoCreado(PedidoCreadoEvent event) {
         log.info("Evento recibido: pedido.creado para pedidoId: {}", event.getPedidoId());
 
@@ -33,7 +33,7 @@ public class InventarioEventListener {
             // Publicar evento de éxito
             StockReservadoEvent response = new StockReservadoEvent(
                     event.getPedidoId(), true, "Stock reservado exitosamente");
-            sqsOperations.send(SqsConfig.QUEUE_STOCK_RESERVADO, response);
+            kafkaTemplate.send(KafkaConfig.TOPIC_STOCK_RESERVADO, String.valueOf(event.getPedidoId()), response);
             log.info("Evento stock.reservado publicado para pedidoId: {}", event.getPedidoId());
 
         } catch (Exception e) {
@@ -42,7 +42,7 @@ public class InventarioEventListener {
             // Publicar evento de fallo
             StockReservadoEvent response = new StockReservadoEvent(
                     event.getPedidoId(), false, e.getMessage());
-            sqsOperations.send(SqsConfig.QUEUE_STOCK_FALLIDO, response);
+            kafkaTemplate.send(KafkaConfig.TOPIC_STOCK_FALLIDO, String.valueOf(event.getPedidoId()), response);
         }
     }
 }

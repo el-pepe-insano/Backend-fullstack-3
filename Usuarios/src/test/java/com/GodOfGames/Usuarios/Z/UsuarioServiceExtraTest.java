@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import io.awspring.cloud.sqs.operations.SqsOperations;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -34,7 +34,7 @@ class UsuarioServiceExtraTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private SqsOperations sqsOperations;
+    private KafkaTemplate<String, Object> kafkaTemplate;
 
     @Mock
     private WebClient.Builder webClientBuilder;
@@ -55,7 +55,7 @@ class UsuarioServiceExtraTest {
         MockitoAnnotations.openMocks(this);
         when(webClientBuilder.baseUrl(anyString())).thenReturn(webClientBuilder);
         when(webClientBuilder.build()).thenReturn(webClient);
-        usuarioService = new UsuarioService(usuarioRepository, passwordEncoder, sqsOperations, webClientBuilder);
+        usuarioService = new UsuarioService(usuarioRepository, passwordEncoder, kafkaTemplate, webClientBuilder);
     }
 
     private Usuario usuarioBase() {
@@ -150,7 +150,7 @@ class UsuarioServiceExtraTest {
 
         usuarioService.solicitarRecuperacion("juan@test.com");
 
-        verify(sqsOperations, times(1)).send(anyString(), any(com.GodOfGames.Usuarios.Z.messaging.RecuperacionEvent.class));
+        verify(kafkaTemplate, times(1)).send(anyString(), anyString(), any(com.GodOfGames.Usuarios.Z.messaging.RecuperacionEvent.class));
     }
 
     @Test

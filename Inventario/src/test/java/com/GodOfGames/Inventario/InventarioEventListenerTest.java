@@ -9,7 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import io.awspring.cloud.sqs.operations.SqsOperations;
+import org.springframework.kafka.core.KafkaTemplate;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ class InventarioEventListenerTest {
     private ProductoService productoService;
 
     @Mock
-    private SqsOperations sqsOperations;
+    private KafkaTemplate<String, Object> kafkaTemplate;
 
     @InjectMocks
     private InventarioEventListener inventarioEventListener;
@@ -40,7 +40,7 @@ class InventarioEventListenerTest {
         inventarioEventListener.handlePedidoCreado(event);
 
         verify(productoService).reservarStock(1L, 2);
-        verify(sqsOperations).send(anyString(), any(Object.class));
+        verify(kafkaTemplate).send(anyString(), anyString(), any(Object.class));
     }
 
     @Test
@@ -52,6 +52,6 @@ class InventarioEventListenerTest {
 
         inventarioEventListener.handlePedidoCreado(event);
 
-        verify(sqsOperations).send(anyString(), any(Object.class));
+        verify(kafkaTemplate).send(anyString(), anyString(), any(Object.class));
     }
 }
