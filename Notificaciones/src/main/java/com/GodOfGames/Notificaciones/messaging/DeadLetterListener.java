@@ -1,5 +1,6 @@
 package com.GodOfGames.Notificaciones.messaging;
 
+import com.GodOfGames.Notificaciones.config.RabbitDlqConfig;
 import com.GodOfGames.Notificaciones.config.RabbitMQConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.Message;
@@ -17,7 +18,8 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 public class DeadLetterListener {
 
-    @RabbitListener(queues = {RabbitMQConfig.DLQ_EMAIL, RabbitMQConfig.DLQ_KITCHEN, RabbitMQConfig.DLQ_INVOICE})
+    @RabbitListener(queues = {RabbitMQConfig.DLQ_EMAIL, RabbitMQConfig.DLQ_KITCHEN, RabbitMQConfig.DLQ_INVOICE},
+            containerFactory = RabbitDlqConfig.DLQ_FACTORY)
     public void handleDeadLetter(Message message) {
         MessageProperties props = message.getMessageProperties();
         log.error("[DLQ] Mensaje no entregado. colaOrigen={}, razon={}, mensaje={}",
