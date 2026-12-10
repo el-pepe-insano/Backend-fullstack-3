@@ -76,6 +76,21 @@ services:
     networks:
       - godofgames-net
 
+  admin-service:
+    build: ./Administrador
+    container_name: admin-service
+    restart: on-failure
+    ports:
+      - "8089:8089"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      RABBITMQ_ADDRESSES: rabbit1:5672,rabbit2:5672,rabbit3:5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-godofgames123}
+      RABBITMQ_MGMT_URL: http://rabbit1:15672
+    networks:
+      - godofgames-net
+
   inventario-service:
     build: ./Inventario
     container_name: inventario-service
