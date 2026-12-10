@@ -1,6 +1,7 @@
 package com.GodOfGames.Inventario.config;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,7 +45,9 @@ public class KafkaErrorConfig {
         templates.put(byte[].class, rawTemplate);
         templates.put(Object.class, jsonTemplate);
 
-        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(templates);
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(templates,
+                // nombre fijo "<topic>.DLT" (el por defecto de Spring Kafka 3.3 es "<topic>-dlt"), misma particion
+                (record, ex) -> new TopicPartition(record.topic() + ".DLT", record.partition()));
         return new DefaultErrorHandler(recoverer, new FixedBackOff(2000L, 3L));
     }
 
