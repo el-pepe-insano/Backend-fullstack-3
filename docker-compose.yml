@@ -19,48 +19,10 @@ services:
       timeout: 5s
       retries: 5
 
-  kafka:
-    image: apache/kafka:3.8.0
-    container_name: kafka
-    environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-    networks:
-      - godofgames-net
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
-      interval: 10s
-      timeout: 10s
-      retries: 12
-      start_period: 20s
-
-  # Interfaz web opcional para ver topics y mensajes: docker compose --profile ui up -d kafka-ui  ->  http://localhost:8090
-  kafka-ui:
-    image: provectuslabs/kafka-ui:v0.7.2
-    container_name: kafka-ui
-    profiles: ["ui"]
-    ports:
-      - "8090:8080"
-    environment:
-      KAFKA_CLUSTERS_0_NAME: local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
-    depends_on:
-      kafka:
-        condition: service_healthy
-    networks:
-      - godofgames-net
   usuarios-service:
     build: ./Usuarios
     container_name: usuarios-service
+    restart: on-failure
     ports:
       - "8081:8081"
     environment:
@@ -70,11 +32,9 @@ services:
       SEED_CLIENTE_PASSWORD: ${SEED_CLIENTE_PASSWORD:-}
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     depends_on:
       postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
     networks:
       - godofgames-net
@@ -91,6 +51,7 @@ services:
   notificaciones-service:
     build: ./Notificaciones
     container_name: notificaciones-service
+    restart: on-failure
     ports:
       - "8088:8088"
     environment:
@@ -103,11 +64,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_notificaciones
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     depends_on:
       postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
     networks:
       - godofgames-net
@@ -115,19 +74,18 @@ services:
   inventario-service:
     build: ./Inventario
     container_name: inventario-service
+    restart: on-failure
     ports:
       - "8082:8082"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_inventario
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     volumes:
       - ./Inventario/uploads/productos:/app/uploads/productos
     depends_on:
       postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
     networks:
       - godofgames-net
@@ -135,17 +93,16 @@ services:
   pedidos-service:
     build: ./Pedidos
     container_name: pedidos-service
+    restart: on-failure
     ports:
       - "8083:8083"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_pedidos
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
     depends_on:
       postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
       inventario-service:
         condition: service_started
@@ -173,7 +130,8 @@ services:
 
 networks:
   godofgames-net:
-    driver: bridge
+    external: true
+    name: godofgames-net
 
 volumes:
   pgdata:
