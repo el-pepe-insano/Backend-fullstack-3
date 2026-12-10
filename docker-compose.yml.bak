@@ -1,0 +1,137 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: postgres-service
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Bullseye
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    networks:
+      - godofgames-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  usuarios-service:
+    build: ./Usuarios
+    container_name: usuarios-service
+    restart: on-failure
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_usuarios
+      SEED_ADMIN_DIEGO_PASSWORD: ${SEED_ADMIN_DIEGO_PASSWORD:-}
+      SEED_ADMIN_DANTE_PASSWORD: ${SEED_ADMIN_DANTE_PASSWORD:-}
+      SEED_CLIENTE_PASSWORD: ${SEED_CLIENTE_PASSWORD:-}
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: Bullseye
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - godofgames-net
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - godofgames-net
+
+  notificaciones-service:
+    build: ./Notificaciones
+    container_name: notificaciones-service
+    restart: on-failure
+    ports:
+      - "8088:8088"
+    environment:
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_notificaciones
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: Bullseye
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - godofgames-net
+
+  inventario-service:
+    build: ./Inventario
+    container_name: inventario-service
+    restart: on-failure
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_inventario
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: Bullseye
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+    volumes:
+      - ./Inventario/uploads/productos:/app/uploads/productos
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - godofgames-net
+
+  pedidos-service:
+    build: ./Pedidos
+    container_name: pedidos-service
+    restart: on-failure
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_pedidos
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: Bullseye
+      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inventario-service:
+        condition: service_started
+    networks:
+      - godofgames-net
+
+  gateway:
+    build: ./Gateway
+    container_name: gateway
+    ports:
+      - "8080:8080"
+
+    environment:
+      AWS_COGNITO_REGION: ${AWS_COGNITO_REGION}
+      AWS_COGNITO_USER_POOL_ID: ${AWS_COGNITO_USER_POOL_ID}
+      AWS_COGNITO_CLIENT_ID: ${AWS_COGNITO_CLIENT_ID}
+
+    depends_on:
+      - usuarios-service
+      - inventario-service
+      - pedidos-service
+      - notificaciones-service
+    networks:
+      - godofgames-net
+
+networks:
+  godofgames-net:
+    external: true
+    name: godofgames-net
+
+volumes:
+  pgdata:

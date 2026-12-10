@@ -10,7 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -26,7 +26,7 @@ class UsuarioServiceTest {
 
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private KafkaTemplate<String, Object> kafkaTemplate;
+    @Mock private RabbitTemplate rabbitTemplate;
     @Mock private WebClient.Builder webClientBuilder;
     @Mock private WebClient webClient;
 
@@ -37,7 +37,7 @@ class UsuarioServiceTest {
         MockitoAnnotations.openMocks(this);
         when(webClientBuilder.baseUrl(anyString())).thenReturn(webClientBuilder);
         when(webClientBuilder.build()).thenReturn(webClient);
-        usuarioService = new UsuarioService(usuarioRepository, passwordEncoder, kafkaTemplate, webClientBuilder);
+        usuarioService = new UsuarioService(usuarioRepository, passwordEncoder, rabbitTemplate, webClientBuilder);
     }
 
     private Usuario usuarioBase() {
@@ -159,7 +159,7 @@ class UsuarioServiceTest {
         Usuario u = usuarioBase();
         when(usuarioRepository.findByCorreo("juan@test.com")).thenReturn(Optional.of(u));
         assertDoesNotThrow(() -> usuarioService.solicitarRecuperacion("juan@test.com"));
-        verify(kafkaTemplate).send(anyString(), anyString(), any(Object.class));
+        verify(rabbitTemplate).convertAndSend(anyString(), anyString(), any(Object.class));
     }
 
     @Test

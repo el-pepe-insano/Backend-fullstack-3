@@ -1,11 +1,11 @@
 package com.GodOfGames.Usuarios.Z.Service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import com.GodOfGames.Usuarios.Z.config.KafkaConfig;
+import com.GodOfGames.Usuarios.Z.config.RabbitMQConfig;
 import com.GodOfGames.Usuarios.Z.messaging.RecuperacionEvent;
 import com.GodOfGames.Usuarios.Z.models.Rol;
 import com.GodOfGames.Usuarios.Z.models.Usuario;
@@ -23,14 +23,14 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final RabbitTemplate rabbitTemplate;
     private final WebClient webClient;
 
     public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
-                          KafkaTemplate<String, Object> kafkaTemplate, WebClient.Builder webClientBuilder) {
+                          RabbitTemplate rabbitTemplate, WebClient.Builder webClientBuilder) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
-        this.kafkaTemplate = kafkaTemplate;
+        this.rabbitTemplate = rabbitTemplate;
         this.webClient = webClientBuilder.baseUrl("http://notificaciones-service:8088").build();
     }
 
@@ -97,8 +97,8 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new RuntimeException("No existe una cuenta con ese correo."));
         RecuperacionEvent event = new RecuperacionEvent(usuario.getCorreo(), usuario.getNombre());
-        // La clave (correo) hace que los eventos del mismo usuario vayan siempre a la misma particion
-        kafkaTemplate.send(KafkaConfig.TOPIC_RECUPERACION, correo, event);
+        // Comando asincrono: exchange cmd.direct con routing key email.send (cola q.cmd.email)
+        rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_DIRECT, RabbitMQConfig.RK_EMAIL, event);
         log.info("Evento de recuperacion enviado para: {}", correo);
     }
 

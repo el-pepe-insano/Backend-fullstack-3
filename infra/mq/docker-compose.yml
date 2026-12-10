@@ -1,0 +1,98 @@
+# Cluster RabbitMQ de 3 nodos con interfaz de administracion (management).
+# Requisito previo (una sola vez):  docker network create godofgames-net
+# Levantar:  docker compose -f infra/mq/docker-compose.yml up -d
+# Panel:     http://localhost:15672   (usuario godofgames / clave godofgames123)
+name: godofgames-rabbitmq
+
+services:
+
+  rabbit1:
+    image: rabbitmq:3.13-management
+    container_name: rabbit1
+    hostname: rabbit1
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_ERLANG_COOKIE: godofgames-erlang-cookie
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-godofgames123}
+    # La configuracion del cluster se escribe al arrancar (evita problemas de saltos de linea en Windows)
+    entrypoint: ["/bin/bash", "-c", "printf 'cluster_formation.peer_discovery_backend = classic_config\ncluster_formation.classic_config.nodes.1 = rabbit@rabbit1\ncluster_formation.classic_config.nodes.2 = rabbit@rabbit2\ncluster_formation.classic_config.nodes.3 = rabbit@rabbit3\ncluster_partition_handling = pause_minority\n' > /etc/rabbitmq/conf.d/20-cluster.conf && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - rabbit1-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - godofgames-net
+
+  rabbit2:
+    image: rabbitmq:3.13-management
+    container_name: rabbit2
+    hostname: rabbit2
+    restart: unless-stopped
+    depends_on:
+      rabbit1:
+        condition: service_healthy
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_ERLANG_COOKIE: godofgames-erlang-cookie
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-godofgames123}
+    # La configuracion del cluster se escribe al arrancar (evita problemas de saltos de linea en Windows)
+    entrypoint: ["/bin/bash", "-c", "printf 'cluster_formation.peer_discovery_backend = classic_config\ncluster_formation.classic_config.nodes.1 = rabbit@rabbit1\ncluster_formation.classic_config.nodes.2 = rabbit@rabbit2\ncluster_formation.classic_config.nodes.3 = rabbit@rabbit3\ncluster_partition_handling = pause_minority\n' > /etc/rabbitmq/conf.d/20-cluster.conf && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - rabbit2-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - godofgames-net
+
+  rabbit3:
+    image: rabbitmq:3.13-management
+    container_name: rabbit3
+    hostname: rabbit3
+    restart: unless-stopped
+    depends_on:
+      rabbit1:
+        condition: service_healthy
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_ERLANG_COOKIE: godofgames-erlang-cookie
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-godofgames123}
+    # La configuracion del cluster se escribe al arrancar (evita problemas de saltos de linea en Windows)
+    entrypoint: ["/bin/bash", "-c", "printf 'cluster_formation.peer_discovery_backend = classic_config\ncluster_formation.classic_config.nodes.1 = rabbit@rabbit1\ncluster_formation.classic_config.nodes.2 = rabbit@rabbit2\ncluster_formation.classic_config.nodes.3 = rabbit@rabbit3\ncluster_partition_handling = pause_minority\n' > /etc/rabbitmq/conf.d/20-cluster.conf && exec docker-entrypoint.sh rabbitmq-server"]
+    volumes:
+      - rabbit3-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - godofgames-net
+
+volumes:
+  rabbit1-data:
+  rabbit2-data:
+  rabbit3-data:
+
+networks:
+  godofgames-net:
+    external: true
+    name: godofgames-net

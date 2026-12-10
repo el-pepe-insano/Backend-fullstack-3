@@ -4,12 +4,14 @@ import com.GodOfGames.Pedidos.dtos.PedidoRequestDTO;
 import com.GodOfGames.Pedidos.dtos.PedidoResponseDTO;
 import com.GodOfGames.Pedidos.dtos.ProductoClientDTO;
 import com.GodOfGames.Pedidos.exceptions.ResourceNotFoundException;
+import com.GodOfGames.Pedidos.messaging.PedidoCommandPublisher;
 import com.GodOfGames.Pedidos.models.DetallePedido;
 import com.GodOfGames.Pedidos.models.EstadoPedido;
 import com.GodOfGames.Pedidos.models.Pedido;
 import com.GodOfGames.Pedidos.repositories.PedidoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,10 @@ public class PedidoServiceImpl implements PedidoService {
     private final PedidoRepository pedidoRepository;
     private final WebClient webClient;
 
+    // Opcional: si RabbitMQ no esta configurado, el pedido funciona igual
+    @Autowired(required = false)
+    private PedidoCommandPublisher commandPublisher;
+
     @Value("${inventario.service.url:http://inventario-service:8082}")
     private String inventarioServiceUrl;
 
@@ -40,14 +46,17 @@ public class PedidoServiceImpl implements PedidoService {
             total = total.add(d.getPrecioUnitario().multiply(BigDecimal.valueOf(d.getCantidad())));
         }
         pedido.setTotal(total);
-        return mapear(pedidoRepository.save(pedido));
+        Pedido guardado = pedidoRepository.save(pedido);
+        if (commandPublisher != null) commandPublisher.publicarTicketCocina(guardado);
+        return mapear(guardado);
     }
 
     @Override
     @Transactional
     public PedidoResponseDTO actualizarEstado(Long id, EstadoPedido nuevoEstado, String token) {
         Pedido pedido = pedidoRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado: " + id));
-        if (nuevoEstado == EstadoPedido.COMPLETADO && pedido.getEstado() != EstadoPedido.COMPLETADO) {
+        boolean pasaACompletado = nuevoEstado == EstadoPedido.COMPLETADO && pedido.getEstado() != EstadoPedido.COMPLETADO;
+        if (pasaACompletado) {
             for (DetallePedido detalle : pedido.getDetalles()) {
                 try {
                     ProductoClientDTO p = webClient.post().uri(inventarioServiceUrl + "/api/productos/" + detalle.getProductoId() + "/reservar?cantidad=" + detalle.getCantidad()).header("Authorization", "Bearer " + token).retrieve().bodyToMono(ProductoClientDTO.class).block();
@@ -58,7 +67,9 @@ public class PedidoServiceImpl implements PedidoService {
             }
         }
         pedido.setEstado(nuevoEstado);
-        return mapear(pedidoRepository.save(pedido));
+        Pedido actualizado = pedidoRepository.save(pedido);
+        if (pasaACompletado && commandPublisher != null) commandPublisher.publicarFactura(actualizado);
+        return mapear(actualizado);
     }
 
     @Override
