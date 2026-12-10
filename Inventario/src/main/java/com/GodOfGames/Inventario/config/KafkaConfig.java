@@ -34,6 +34,12 @@ public class KafkaConfig {
         return TopicBuilder.name(TOPIC_STOCK_RESERVADO).partitions(partitions).replicas(replicas).build();
     }
 
+    // Dead Letter Topic de pedido-creado
+    @Bean
+    public NewTopic topicPedidoCreadoDlt() {
+        return TopicBuilder.name(TOPIC_PEDIDO_CREADO + ".DLT").partitions(partitions).replicas(replicas).build();
+    }
+
     @Bean
     public NewTopic topicStockFallido() {
         return TopicBuilder.name(TOPIC_STOCK_FALLIDO).partitions(partitions).replicas(replicas).build();

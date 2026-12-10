@@ -32,7 +32,9 @@ services:
       SEED_CLIENTE_PASSWORD: ${SEED_CLIENTE_PASSWORD:-}
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      RABBITMQ_ADDRESSES: rabbit1:5672,rabbit2:5672,rabbit3:5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-godofgames123}
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,7 +66,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-service:5432/godofgames_notificaciones
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
-      KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      RABBITMQ_ADDRESSES: rabbit1:5672,rabbit2:5672,rabbit3:5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-godofgames123}
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,6 +105,9 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: Bullseye
       KAFKA_BOOTSTRAP_SERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+      RABBITMQ_ADDRESSES: rabbit1:5672,rabbit2:5672,rabbit3:5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-godofgames}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-godofgames123}
     depends_on:
       postgres:
         condition: service_healthy

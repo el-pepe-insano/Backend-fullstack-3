@@ -5,6 +5,7 @@ import com.GodOfGames.Pedidos.dtos.PedidoResponseDTO;
 import com.GodOfGames.Pedidos.dtos.ProductoClientDTO;
 import com.GodOfGames.Pedidos.exceptions.ResourceNotFoundException;
 import com.GodOfGames.Pedidos.messaging.PedidoCommandPublisher;
+import com.GodOfGames.Pedidos.messaging.PedidoEventPublisher;
 import com.GodOfGames.Pedidos.models.DetallePedido;
 import com.GodOfGames.Pedidos.models.EstadoPedido;
 import com.GodOfGames.Pedidos.models.Pedido;
@@ -33,6 +34,10 @@ public class PedidoServiceImpl implements PedidoService {
     @Autowired(required = false)
     private PedidoCommandPublisher commandPublisher;
 
+    // Opcional: si Kafka no esta configurado, el pedido funciona igual
+    @Autowired(required = false)
+    private PedidoEventPublisher eventPublisher;
+
     @Value("${inventario.service.url:http://inventario-service:8082}")
     private String inventarioServiceUrl;
 
@@ -48,6 +53,7 @@ public class PedidoServiceImpl implements PedidoService {
         pedido.setTotal(total);
         Pedido guardado = pedidoRepository.save(pedido);
         if (commandPublisher != null) commandPublisher.publicarTicketCocina(guardado);
+        if (eventPublisher != null) eventPublisher.publicar("PEDIDO_CREADO", guardado);
         return mapear(guardado);
     }
 
@@ -66,9 +72,11 @@ public class PedidoServiceImpl implements PedidoService {
                 }
             }
         }
+        boolean cambioEstado = pedido.getEstado() != nuevoEstado;
         pedido.setEstado(nuevoEstado);
         Pedido actualizado = pedidoRepository.save(pedido);
         if (pasaACompletado && commandPublisher != null) commandPublisher.publicarFactura(actualizado);
+        if (cambioEstado && eventPublisher != null) eventPublisher.publicar("PEDIDO_" + nuevoEstado.name(), actualizado);
         return mapear(actualizado);
     }
 

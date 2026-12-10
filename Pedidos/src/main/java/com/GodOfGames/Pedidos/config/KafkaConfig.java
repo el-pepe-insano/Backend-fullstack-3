@@ -23,6 +23,29 @@ public class KafkaConfig {
     public static final String TOPIC_PEDIDO_CREADO = "pedido-creado";
     public static final String TOPIC_STOCK_RESERVADO = "stock-reservado";
     public static final String TOPIC_STOCK_FALLIDO = "stock-fallido";
+    public static final String TOPIC_ORDERS_EVENTS = "orders.events";
+    public static final String TOPIC_AUDIT_TIMELINE = "audit.timeline";
+
+    @Bean
+    public NewTopic topicOrdersEvents() {
+        return TopicBuilder.name(TOPIC_ORDERS_EVENTS).partitions(partitions).replicas(replicas).build();
+    }
+
+    @Bean
+    public NewTopic topicAuditTimeline() {
+        return TopicBuilder.name(TOPIC_AUDIT_TIMELINE).partitions(partitions).replicas(replicas).build();
+    }
+
+    // Dead Letter Topics de los topics que Pedidos consume
+    @Bean
+    public NewTopic topicStockReservadoDlt() {
+        return TopicBuilder.name(TOPIC_STOCK_RESERVADO + ".DLT").partitions(partitions).replicas(replicas).build();
+    }
+
+    @Bean
+    public NewTopic topicStockFallidoDlt() {
+        return TopicBuilder.name(TOPIC_STOCK_FALLIDO + ".DLT").partitions(partitions).replicas(replicas).build();
+    }
 
     @Bean
     public NewTopic topicStockReservado() {
